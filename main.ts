@@ -30,7 +30,10 @@ import {
 } from './vendor/makefun-game.ts';
 
 const ENTRY_TITLE = 'UPDRAFT LEDGER: dive to charge, climb to spend, land to bank';
-const ENTRY_SLUG = 'best-flight-game-20261219-1200';
+// Today's daily (opened 20 Dec 2026 12:00Z): same verified game, re-staged
+// for this round with the landing shot moved closer to the strip so the
+// runway reads at contact-sheet size.
+const ENTRY_SLUG = 'best-flight-game-20261220-1200';
 
 const entryDir = fileURLToPath(new URL('.', import.meta.url));
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';

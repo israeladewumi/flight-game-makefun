@@ -1,10 +1,10 @@
 # UPDRAFT LEDGER: dive to charge, climb to spend, land to bank - 24 courses, 312 rings, 96 medals, 18 landmarks, 12 liveries, 4 modes
 
-[![make.fun · best-flight-game-20261219-1200](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
-[![rank](https://make.fun/badge/best-flight-game-20261219-1200/israeladewumi/flight-game-makefun/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
-[![reward](https://make.fun/badge/best-flight-game-20261219-1200/israeladewumi/flight-game-makefun/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+[![make.fun · best-flight-game-20261220-1200](https://make.fun/badge/best-flight-game-20261220-1200.svg)](https://make.fun/bounty/best-flight-game-20261220-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
+[![rank](https://make.fun/badge/best-flight-game-20261220-1200/israeladewumi/flight-game-makefun/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
+[![reward](https://make.fun/badge/best-flight-game-20261220-1200/israeladewumi/flight-game-makefun/reward.svg)](https://make.fun/bounty/best-flight-game-20261220-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
 
-Entered in the make.fun bounty "Make the best flight game" (best-flight-game-20261219-1200).
+Entered in the make.fun bounty "Make the best flight game" (best-flight-game-20261220-1200).
 
 Dive to charge, climb to spend, land to bank.
 
@@ -42,4 +42,7 @@ to the output directory and writes `dossier.json` with the vendored
 make.fun library.
 
 MIT licensed. An entry for the make.fun best-flight-game bounty:
-https://make.fun/bounty/best-flight-game-20261219-1200
+https://make.fun/bounty/best-flight-game-20261220-1200
+
+Repository: israeladewumi/flight-game-makefun, topic `makefun`,
+homepage set to the bounty URL above.

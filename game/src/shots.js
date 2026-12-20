@@ -94,8 +94,13 @@ function stageLanding(state) {
   state.startCourse(21, 'landing');
   state.liveryIndex = 3;
   const a = state.aircraft;
-  a.x = 158; a.z = -372; a.y = 108;
-  a.heading = -0.34; a.bank = -0.2; a.pitch = -0.17;
+  // Parked closer in on the final, slightly right of the centreline and
+  // turning back onto it, so Home Strip itself — threshold stripes, edge
+  // lights, hangars — fills the frame ahead instead of sitting small
+  // under its label. Still a genuine approach state: gear down, flaps
+  // set, crosswind crab on, pot riding on the touchdown.
+  a.x = 38; a.z = -252; a.y = 98;
+  a.heading = -0.13; a.bank = -0.12; a.pitch = -0.17;
   a.speedKt = 84; a.throttle = 0.38; a.charge = 88; a.vSpeed = -4.2;
   a.gearDown = true; a.flaps = 2;
   state.nextIndex = state.world.rings.length;
