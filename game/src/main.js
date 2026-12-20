@@ -19,7 +19,8 @@ import { drawSky } from './render-sky.js';
 import { drawTerrain } from './render-terrain.js';
 import { drawGroundObjects } from './render-objects.js';
 import { drawRings, drawThermals, drawRunway } from './render-rings.js';
-import { drawAircraft } from './render-aircraft.js';
+import { drawAircraft, drawGhostRival } from './render-aircraft.js';
+import { rivalLine } from './rivals.js';
 import { drawHud } from './hud.js';
 import { drawAtlas, drawPause, drawCourseComplete } from './panels.js';
 import { stageShot } from './shots.js';
@@ -268,6 +269,9 @@ class Game {
     drawThermals(ctx, this.camera, this.world.thermals, time);
     drawRings(ctx, this.camera, this.world.rings, this.nextIndex, a, time);
     this.trail.draw(ctx, this.camera);
+    if (!this.landingPhase && !this.atlas) {
+      drawGhostRival(ctx, W, H, a, rivalLine(this.course, this.ringsHit, this.elapsed), time);
+    }
     drawAircraft(ctx, W, H, a, liveryByIndex(this.liveryIndex), time);
     drawSpeedStreaks(ctx, W, H, a.speedKt, time);
     this.particles.draw(ctx);

@@ -387,3 +387,72 @@ function shade(hex, amount) {
   const b = clamp255((n & 0xff) + amount);
   return `rgb(${r},${g},${b})`;
 }
+
+// The rival ace as a visible ghost aircraft, not just a HUD pace line.
+// The ghost flies the par line off the port wing: when you are clear of
+// the ace it drops back and down-left; when the ace is ahead it climbs
+// up-right in front of you. Translucent cyan with a dashed outline and
+// a name tag, so it reads as a recorded pace ghost, never a solid plane.
+export function drawGhostRival(ctx, w, h, aircraft, rival, time) {
+  const gap = Math.max(-45, Math.min(45, rival.gap));
+  const gx = w * (0.315 - gap * 0.0012) + Math.sin(time * 1.7) * 5;
+  const gy = h * (0.46 + gap * 0.0015) + Math.sin(time * 2.3) * 4;
+  const bank = aircraft.bank * 0.55 - 0.18;
+  // Dotted ghost trail streaming back from the wingtips.
+  ctx.save();
+  ctx.strokeStyle = 'rgba(125,240,255,0.55)';
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([2, 9]);
+  ctx.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    const tx = gx + side * Math.cos(bank) * 74;
+    const ty = gy + side * Math.sin(bank) * 74;
+    ctx.moveTo(tx, ty);
+    ctx.quadraticCurveTo(tx - side * 26, ty + 62, tx - side * 58, ty + 128);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // Ghost airframe: same silhouette language as the player plane,
+  // scaled down, filled translucent and outlined dashed.
+  ctx.save();
+  ctx.translate(gx, gy);
+  ctx.rotate(bank);
+  ctx.scale(0.37, 0.37);
+  ctx.globalAlpha = 0.82;
+  const ghostLivery = { wing: '#67e8f9', body: '#0891b2', stripe: '#f0abfc', tail: '#164e63' };
+  drawWing(ctx, ghostLivery, -1, time, { charge: 0 });
+  drawWing(ctx, ghostLivery, 1, time, { charge: 0 });
+  drawFuselage(ctx, ghostLivery, time);
+  drawTail(ctx, ghostLivery);
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = 'rgba(224,254,255,0.95)';
+  ctx.lineWidth = 5;
+  ctx.setLineDash([16, 11]);
+  ctx.beginPath();
+  ctx.moveTo(-218, -8);
+  ctx.quadraticCurveTo(0, -118, 218, -8);
+  ctx.quadraticCurveTo(120, 44, 0, 108);
+  ctx.quadraticCurveTo(-120, 44, -218, -8);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+  // Name tag under the ghost.
+  const tag = `GHOST · ${rival.ace.name.toUpperCase()}`;
+  ctx.save();
+  ctx.font = '800 12.5px system-ui, sans-serif';
+  const tw = ctx.measureText(tag).width + 26;
+  const tx = Math.max(8, Math.min(w - tw - 8, gx - tw / 2));
+  const ty = gy + 52;
+  ctx.fillStyle = 'rgba(8,47,73,0.82)';
+  ctx.beginPath();
+  ctx.roundRect(tx, ty, tw, 24, 12);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(125,240,255,0.8)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.fillStyle = '#a5f3fc';
+  ctx.textAlign = 'center';
+  ctx.fillText(tag, tx + tw / 2, ty + 16.5);
+  ctx.restore();
+}
