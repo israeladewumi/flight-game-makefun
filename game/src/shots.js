@@ -37,6 +37,24 @@ function parkBeforeRing(state, ringIndex, backM, bank, pitch, sideM = 52) {
   state.camera.snapTo(a);
   state.camera.bank = bank;
 }
+// Seed a charge-trail ribbon behind the staged aircraft: a descending
+// gold arc (the dive that charged the gauge) flattening into the ring.
+function seedTrail(state, climb) {
+  const a = state.aircraft;
+  const pts = [];
+  for (let i = 44; i >= 0; i--) {
+    const back = i * 13;
+    const lift = climb ? -i * 2.6 : Math.sin(i / 44 * Math.PI) * 46 + i * 1.7;
+    pts.push({
+      x: a.x - Math.sin(a.heading) * back + Math.cos(a.heading) * Math.sin(i * 0.32) * 17,
+      y: a.y + lift,
+      z: a.z - Math.cos(a.heading) * back - Math.sin(a.heading) * Math.sin(i * 0.32) * 17,
+      charging: !climb && i > 9,
+      charge: Math.max(24, a.charge - i),
+    });
+  }
+  state.trail.seed(pts);
+}
 function confetti(state, cx, cy) {
   const colours = ['#ffb52e', '#ffd97a', '#fff7e3', '#2ee6a8', '#ffb52e'];
   for (let i = 0; i < 42; i++) {
@@ -68,6 +86,9 @@ function stagePeakRing(state) {
   const ring = state.world.rings[9];
   state.world.thermals.push({ x: ring.x + 130, z: ring.z + 190, strength: 1.28, radius: 95 });
   confetti(state, 640, 300);
+  seedTrail(state, false);
+  state.popups.add(a.x + Math.sin(a.heading) * 58 + Math.cos(a.heading) * 36, a.y + 10, a.z + Math.cos(a.heading) * 58 - Math.sin(a.heading) * 36,
+    '+600,000', 'LAST RING · DEAD CENTRE ×3');
 }
 function stageLanding(state) {
   state.startCourse(21, 'landing');
@@ -88,6 +109,7 @@ function stageLanding(state) {
   state.message = 'FINAL APPROACH · XWIND 18 KT · BANK +940,000';
   fillProgress(state, 78, 15);
   state.camera.snapTo(a);
+  seedTrail(state, false);
 }
 function stageAtlas(state) {
   state.startCourse(18, 'campaign');
@@ -122,4 +144,7 @@ function stageFinale(state) {
   const ring = state.world.rings[12];
   state.world.thermals.push({ x: ring.x - 150, z: ring.z + 210, strength: 1.45, radius: 100 });
   confetti(state, 640, 286);
+  seedTrail(state, true);
+  state.popups.add(a.x + Math.sin(a.heading) * 62 + Math.cos(a.heading) * 38, a.y + 12, a.z + Math.cos(a.heading) * 62 - Math.sin(a.heading) * 38,
+    '+780,000', 'LAST RING · DEAD CENTRE ×3');
 }

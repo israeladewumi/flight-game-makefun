@@ -23,6 +23,8 @@ import { drawAircraft } from './render-aircraft.js';
 import { drawHud } from './hud.js';
 import { drawAtlas, drawPause, drawCourseComplete } from './panels.js';
 import { stageShot } from './shots.js';
+import { judgeHoopCrossing } from './hoop.js';
+import { ChargeTrail, ScorePopups } from './trail.js';
 import { fmt, clamp } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -39,6 +41,9 @@ class Game {
     this.ledger.best = this.progress.best || 0;
     this.camera = new ChaseCamera(W, H);
     this.particles = new Particles();
+    this.trail = new ChargeTrail();
+    this.popups = new ScorePopups();
+    this.prevPos = null;
     this.audio = new FlightAudio();
     this.liveryIndex = this.progress.livery || 0;
     this.paused = false;
@@ -88,6 +93,8 @@ class Game {
       this.say('LANDING CHALLENGE — CROSSWIND 18 KT, BANK THE POT', 5);
     }
     this.camera.snapTo(this.aircraft);
+    this.trail.clear();
+    this.prevPos = null;
     this.progress.course = this.courseId;
     this.progress.mode = this.modeKey;
     this.persist();
@@ -152,7 +159,10 @@ class Game {
       a.charge = Math.max(0, a.charge - dt * 26);
       a.pitch += (0.34 - a.pitch) * Math.min(1, dt * 4);
     }
+    this.prevPos = { x: a.x, y: a.y, z: a.z };
     a.step(dt, controls, this.world.thermals, wind);
+    this.trail.record(a, dt);
+    this.popups.update(dt);
     this.camera.follow(a, dt);
     this.audio.setEngine(a.throttle, a.speedKt);
     if (a.stalled && !this.wasStalled) {
@@ -170,18 +180,26 @@ class Game {
   }
   checkRing() {
     const ring = this.nextRing;
-    if (!ring) return;
+    if (!ring || !this.prevPos) return;
     const a = this.aircraft;
-    const d = Math.hypot(ring.x - a.x, ring.y - a.y, ring.z - a.z);
-    if (d > 40) return;
+    // True hoop-plane crossing: the segment flown this step must pierce
+    // the ring's plane inside its 26 m radius. Near misses warn instead.
+    const verdict = judgeHoopCrossing(ring, this.prevPos, a);
+    if (verdict.rimmed) {
+      this.say(`RIMMED RING ${ring.index}/13 — ${Math.round(verdict.radialM)} m OFF CENTRE, COME BACK THROUGH THE HOOP`, 2.6);
+      return;
+    }
+    if (!verdict.threaded) return;
     ring.hit = true;
     this.nextIndex += 1;
-    const centre = clamp(1 - d / 40, 0, 1);
+    const centre = verdict.centre;
     if (this.mode.scoring) {
       const value = ringValue({ centre, charge: a.charge, chain: this.ledger.chain });
       this.ledger.addRing(value);
       this.ledger.lastMath = `${value.label} = +${fmt(value.total)}`;
       this.say(`RING ${ring.index}/13 ✓ +${fmt(value.total)} — ${centre > 0.82 ? 'DEAD CENTRE ×3' : 'THREADED'}`, 2.8);
+      this.popups.add(ring.x, ring.y + 30, ring.z, `+${fmt(value.total)}`,
+        centre > 0.82 ? 'DEAD CENTRE ×3' : value.label);
     } else {
       this.say(`RING ${ring.index}/13 ✓ — FREE FLIGHT, NO POT`, 2.4);
     }
@@ -249,9 +267,11 @@ class Game {
     drawRunway(ctx, this.camera, this.world.runway, time, this.landingPhase);
     drawThermals(ctx, this.camera, this.world.thermals, time);
     drawRings(ctx, this.camera, this.world.rings, this.nextIndex, a, time);
+    this.trail.draw(ctx, this.camera);
     drawAircraft(ctx, W, H, a, liveryByIndex(this.liveryIndex), time);
     drawSpeedStreaks(ctx, W, H, a.speedKt, time);
     this.particles.draw(ctx);
+    this.popups.draw(ctx, this.camera);
     const showMessage = this.frozen || performance.now() / 1000 < this.messageUntil;
     drawHud(ctx, W, H, {
       aircraft: a,

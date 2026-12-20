@@ -10,14 +10,14 @@ import { terrainHeight, landColour } from './terrain.js';
 import { hash2 } from './random.js';
 import { mixColour } from './camera.js';
 
-const ROW_DEPTHS = [18, 32, 50, 72, 100, 134, 176, 228, 290, 362, 444, 538, 644, 762,
-  892, 1036, 1196, 1372, 1564, 1772];
+const ROW_DEPTHS = [16, 28, 42, 60, 82, 108, 140, 178, 222, 274, 334, 402, 478,
+  562, 656, 760, 874, 998, 1132, 1276, 1430, 1594, 1768];
 export function drawTerrain(ctx, camera) {
   const sinH = Math.sin(camera.heading), cosH = Math.cos(camera.heading);
   const rows = ROW_DEPTHS.map((depth) => {
-    const step = Math.max(26, depth * 0.07);
+    const step = Math.max(21, depth * 0.058);
     const cols = [];
-    for (let c = -22; c <= 22; c++) {
+    for (let c = -27; c <= 27; c++) {
       const right = c * step;
       const wx = camera.x + sinH * depth + cosH * right;
       const wz = camera.z + cosH * depth - sinH * right;
@@ -48,12 +48,26 @@ export function drawTerrain(ctx, camera) {
         * (ch > 520 ? 0.44 : 0.13);
       shade += jitter;
       const fog = camera.fogMix(far.depth) * 0.82;
-      ctx.fillStyle = mixColour(base.startsWith('#') ? base : '#7ec850',
-        shade > 0 ? '#ffffff' : '#17324a',
-        Math.min(0.92, Math.abs(shade) * (1 - fog) + fog));
+      const baseHex = base.startsWith('#') ? base : '#7ec850';
+      const shadeColour = (extra) => {
+        const sh = shade + extra;
+        return mixColour(baseHex, sh > 0 ? '#ffffff' : '#17324a',
+          Math.min(0.92, Math.abs(sh) * (1 - fog) + fog));
+      };
+      // Split every quad on its diagonal with opposed shading: the two
+      // triangles catch the sun differently, so slopes read as modelled
+      // relief instead of flat low-poly facets.
+      const lift = Math.max(-0.16, Math.min(0.16, (e.wy - a.wy) * 0.0022));
+      ctx.fillStyle = shadeColour(lift);
       ctx.beginPath();
       ctx.moveTo(a.p.x, a.p.y + 1.5);
       ctx.lineTo(b.p.x, b.p.y + 1.5);
+      ctx.lineTo(e.p.x, e.p.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = shadeColour(-lift * 0.85);
+      ctx.beginPath();
+      ctx.moveTo(a.p.x, a.p.y + 1.5);
       ctx.lineTo(e.p.x, e.p.y);
       ctx.lineTo(d.p.x, d.p.y);
       ctx.closePath();
@@ -62,6 +76,13 @@ export function drawTerrain(ctx, camera) {
     }
   }
   drawHorizonRidge(ctx, camera);
+  // Aerial-perspective haze band where ground meets sky.
+  const haze = ctx.createLinearGradient(0, camera.h * 0.3, 0, camera.h * 0.52);
+  haze.addColorStop(0, 'rgba(207,232,255,0)');
+  haze.addColorStop(0.62, 'rgba(207,232,255,0.2)');
+  haze.addColorStop(1, 'rgba(207,232,255,0)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, camera.h * 0.3, camera.w, camera.h * 0.22);
 }
 
 // Near-ground texture: furrow strokes on fields, strata lines on mesas,

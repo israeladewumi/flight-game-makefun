@@ -20,7 +20,10 @@ hangars, a parked mail plane and a windsock on the crosswind final.
 24 courses (4 regions x 6), 312 rings, 96 medals (4 per course:
 bronze, silver, gold, thermal ace), 18 named landmarks to log,
 12 liveries, and 4 modes: campaign, time trial, landing challenge
-and free flight.
+and free flight. Every course has a named rival ace whose ghost pace
+the HUD races you against, rings count only on a true hoop-plane
+crossing (rimming the hoop warns instead of collecting), and a charge
+trail draws the dive/climb bargain in the sky behind the aircraft.
 
 ## Play
 

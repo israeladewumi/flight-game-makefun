@@ -8,6 +8,8 @@ import { MODES } from '../game/src/modes.js';
 import { buildCourse } from '../game/src/world.js';
 import { Aircraft, landingGrade } from '../game/src/physics.js';
 import { Ledger, ringValue, landingBonus } from '../game/src/score.js';
+import { judgeHoopCrossing } from '../game/src/hoop.js';
+import { RIVAL_ACES, rivalGapSeconds } from '../game/src/rivals.js';
 
 let failures = 0;
 const check = (name, ok, detail = '') => {
@@ -52,5 +54,18 @@ check('landing banks pot + bonus', banked === 300000 + bonus.total && ledger.pot
 const world = buildCourse(1);
 const onStrip = new Aircraft({ x: 3, z: 200, y: 2, heading: 0.02 });
 check('landing grade recognises the strip', landingGrade(onStrip, world.runway).onStrip === true);
+// True hoop-plane crossing: centre, rim and near-miss verdicts.
+const hoop = { x: 0, y: 400, z: 1000, heading: 0 };
+const dead = judgeHoopCrossing(hoop, { x: 0, y: 400, z: 940 }, { x: 0, y: 400, z: 1060 });
+check('hoop dead-centre crossing threads', dead.threaded && dead.centre > 0.99, `(centre ${dead.centre.toFixed(2)})`);
+const edge = judgeHoopCrossing(hoop, { x: 20, y: 400, z: 940 }, { x: 20, y: 400, z: 1060 });
+check('hoop edge crossing threads at low centre', edge.threaded && edge.centre < 0.3, `(centre ${edge.centre.toFixed(2)})`);
+const rim = judgeHoopCrossing(hoop, { x: 34, y: 400, z: 940 }, { x: 34, y: 400, z: 1060 });
+check('hoop rim crossing warns, does not collect', !rim.threaded && rim.rimmed);
+const near = judgeHoopCrossing(hoop, { x: 0, y: 400, z: 900 }, { x: 0, y: 400, z: 960 });
+check('flying near a hoop does not collect it', !near.threaded && !near.rimmed);
+check('24 rival aces, one per course', RIVAL_ACES.length === 24);
+check('rival gap sign: fast pilot clear of the ace',
+  rivalGapSeconds(COURSES[17], 9, 121) > 0 && rivalGapSeconds(COURSES[17], 9, 400) < 0);
 console.log(failures === 0 ? 'SMOKE PASS' : `${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);

@@ -6,14 +6,14 @@ import { terrainHeight, isWater } from './terrain.js';
 import { LANDMARKS } from './landmarks.js';
 
 export function drawGroundObjects(ctx, camera, aircraft, time) {
-  const cell = 56, range = 1350;
+  const cell = 47, range = 1350;
   const items = [];
   const x0 = Math.floor((aircraft.x - range) / cell), x1 = Math.floor((aircraft.x + range) / cell);
   const z0 = Math.floor((aircraft.z - range) / cell), z1 = Math.floor((aircraft.z + range) / cell);
   for (let gx = x0; gx <= x1; gx++) {
     for (let gz = z0; gz <= z1; gz++) {
       const roll = hash2(gx, gz);
-      if (roll > 0.88) continue;
+      if (roll > 0.93) continue;
       const wx = gx * cell + hash2(gx, gz + 500) * cell;
       const wz = gz * cell + hash2(gx + 500, gz) * cell;
       // Keep the home strip and its approach corridor clear of clutter.
@@ -209,6 +209,23 @@ function drawLandmarks(ctx, camera, time) {
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -66); ctx.stroke();
     }
     ctx.restore();
+    // Beacon pillar so a landmark reads from a course away, not only
+    // when its structure is already big in frame.
+    if (lm.kind !== 'runway' && p.depth > 320) {
+      const top = camera.project(lm.x, ground + 330, lm.z);
+      if (top) {
+        const beam = ctx.createLinearGradient(0, top.y, 0, p.y);
+        beam.addColorStop(0, 'rgba(255,217,122,0)');
+        beam.addColorStop(1, 'rgba(255,217,122,0.4)');
+        ctx.fillStyle = beam;
+        const bw = Math.max(3, p.scale * 2.2);
+        ctx.fillRect(p.x - bw / 2, top.y, bw, p.y - top.y);
+        ctx.fillStyle = '#ffd97a';
+        ctx.beginPath();
+        ctx.arc(p.x, top.y, 3.6 + Math.sin(time * 3 + lm.x) * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     if (p.depth < 1050 && lm.kind !== 'runway' && p.x > 110 && p.x < camera.w - 110) {
       ctx.font = '700 12px system-ui, sans-serif';
       const label = lm.name.toUpperCase();

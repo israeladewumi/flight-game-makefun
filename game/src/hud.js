@@ -6,6 +6,7 @@ import { COLOURS, RULE_LINE, fmt, clamp, headingDeg } from './config.js';
 import { COURSES } from './courses.js';
 import { LANDMARKS } from './landmarks.js';
 import { nearestLandmark } from './landmarks.js';
+import { rivalLine } from './rivals.js';
 
 export function panel(ctx, x, y, w, h, fill = 'rgba(12,32,50,0.88)') {
   ctx.fillStyle = fill;
@@ -51,7 +52,7 @@ function drawTopBar(ctx, w, state) {
 }
 function drawScorePanel(ctx, state) {
   const { ledger, medals, landmarksSeen, ringsHit, course } = state;
-  panel(ctx, 14, 98, 340, 148);
+  panel(ctx, 14, 98, 340, 176);
   label(ctx, 'SCORE (BANKED)', 30, 122, 11, '#9fd0f5');
   label(ctx, fmt(ledger.score), 30, 152, 31, '#fff7e3');
   label(ctx, `BEST ${fmt(Math.max(ledger.best, ledger.score))}`, 196, 152, 13, '#ffd97a');
@@ -63,12 +64,22 @@ function drawScorePanel(ctx, state) {
   label(ctx, `CHAIN ×${1 + Math.min(ledger.chain, 12)}`, 236, 201, 14, '#fff7e3');
   label(ctx, ledger.lastMath || 'thread a ring to open the ledger', 30, 228, 11.8, '#cfe8ff', 'left', 700);
   label(ctx, `RINGS ${ringsHit}/13 · MEDALS ${medals}/96 · LANDMARKS ${landmarksSeen}/18`, 30, 243, 12.5, '#9fd0f5');
-  void course;
+  // Gold-pace bar: banked + unbanked against this course's gold score,
+  // so the medal you are chasing is visible before you land.
+  const goldFrac = Math.min(1, ledger.pot / Math.max(1, course.goldScore));
+  label(ctx, `GOLD PACE ${(course.goldScore / 1000000).toFixed(2)}M`, 30, 263, 10.5, '#ffb52e');
+  ctx.fillStyle = 'rgba(255,247,227,0.18)';
+  ctx.beginPath(); ctx.roundRect(122, 254, 150, 10, 5); ctx.fill();
+  const paceGrad = ctx.createLinearGradient(122, 0, 272, 0);
+  paceGrad.addColorStop(0, '#2ee6a8'); paceGrad.addColorStop(1, '#ffb52e');
+  ctx.fillStyle = paceGrad;
+  ctx.beginPath(); ctx.roundRect(122, 254, 150 * goldFrac, 10, 5); ctx.fill();
+  label(ctx, `${Math.round(goldFrac * 100)}% IN POT`, 280, 263, 10.5, '#ffd97a');
 }
 function drawCoursePanel(ctx, w, state) {
-  const { course, nextRing, aircraft, timeLeft, elapsed } = state;
+  const { course, nextRing, aircraft, timeLeft, elapsed, ringsHit } = state;
   const x = w - 332;
-  panel(ctx, x, 12, 318, 148);
+  panel(ctx, x, 12, 318, 174);
   label(ctx, `COURSE ${course.id}/24 · ${course.region}`, x + 16, 36, 11, '#9fd0f5');
   label(ctx, course.name, x + 16, 62, 21, '#fff7e3');
   // Course ladder dots: 24 courses, current ringed in gold.
@@ -92,6 +103,10 @@ function drawCoursePanel(ctx, w, state) {
     ? `TIME LEFT ${Math.floor(timeLeft / 60)}:${String(Math.floor(timeLeft % 60)).padStart(2, '0')}`
     : `${Math.floor(elapsed / 60)}:${String(Math.floor(elapsed % 60)).padStart(2, '0')} / PAR ${Math.floor(course.parSeconds / 60)}:${String(course.parSeconds % 60).padStart(2, '0')}`;
   label(ctx, `${clock} · WIND ${course.windKt}kt · GOLD ${(course.goldScore / 1000000).toFixed(2)}M`, x + 16, 155, 12, '#cfe8ff', 'left', 700);
+  const rival = rivalLine(course, ringsHit, elapsed);
+  ctx.fillStyle = 'rgba(255,247,227,0.09)';
+  ctx.beginPath(); ctx.roundRect(x + 12, 162, 294, 20, 8); ctx.fill();
+  label(ctx, rival.text, x + 20, 176, 11.5, rival.colour);
 }
 function dial(ctx, cx, cy, r, title, valueText, frac, colour, ticks) {
   ctx.fillStyle = '#10283e';
@@ -210,15 +225,15 @@ function drawMinimap(ctx, w, h, state) {
   void COURSES;
 }
 function drawCompassTape(ctx, w, aircraft) {
-  const cx = w / 2, y = 16, tw = 330;
+  const cx = w / 2, y = 16, tw = 306;
   panel(ctx, cx - tw / 2, y, tw, 40);
   const hdg = headingDeg(aircraft.heading);
   const names = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
   ctx.save();
   ctx.beginPath(); ctx.roundRect(cx - tw / 2 + 4, y + 3, tw - 8, 34, 10); ctx.clip();
-  for (let mark = Math.ceil((hdg - 72) / 5) * 5; mark <= hdg + 72; mark += 5) {
+  for (let mark = Math.ceil((hdg - 58) / 5) * 5; mark <= hdg + 58; mark += 5) {
     const deg = ((mark % 360) + 360) % 360;
-    const x = cx + (mark - hdg) * 2.25;
+    const x = cx + (mark - hdg) * 2.45;
     if (deg % 45 === 0) label(ctx, names[deg], x, y + 27, 15, deg === 0 ? '#ff5d47' : '#fff7e3', 'center');
     else if (deg % 30 === 0) label(ctx, String(deg / 10), x, y + 25, 11, '#9fd0f5', 'center');
     else {
